@@ -1,0 +1,107 @@
+# Golden: Laravel API + queue + migrate (Shared PostgreSQL via DATABASE_URL)
+x-defaults: &defaults
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  api:
+    <<: *defaults
+    build:
+      context: .
+      dockerfile: Dockerfile
+    init: true
+    cpus: 1.0
+    mem_limit: 1g
+    mem_reservation: 512m
+    pids_limit: 256
+    environment:
+      APP_ENV: production
+      APP_KEY: ${APP_KEY:?Set APP_KEY}
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL}
+      REDIS_URL: redis://redis:6379
+    expose:
+      - "8080"
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "php",
+          "-r",
+          "exit(@file_get_contents('http://127.0.0.1:8080/up') !== false ? 0 : 1);",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+    stop_grace_period: 30s
+
+  migrate:
+    <<: *defaults
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: "no"
+    exclude_from_hc: true
+    cpus: 0.5
+    mem_limit: 512m
+    command: ["php", "artisan", "migrate", "--force"]
+    environment:
+      APP_ENV: production
+      APP_KEY: ${APP_KEY:?Set APP_KEY}
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL}
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  queue:
+    <<: *defaults
+    build:
+      context: .
+      dockerfile: Dockerfile
+    init: true
+    cpus: 0.5
+    mem_limit: 512m
+    mem_reservation: 256m
+    command:
+      [
+        "php",
+        "artisan",
+        "queue:work",
+        "--sleep=3",
+        "--tries=3",
+        "--max-time=3600",
+      ]
+    environment:
+      APP_ENV: production
+      APP_KEY: ${APP_KEY:?Set APP_KEY}
+      DATABASE_URL: ${DATABASE_URL:?Set DATABASE_URL}
+      REDIS_URL: redis://redis:6379
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(0);"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    stop_grace_period: 30s
+
+  redis:
+    <<: *defaults
+    image: redis:7.4-alpine
+    cpus: 0.25
+    mem_limit: 256m
+    mem_reservation: 128m
+    command: ["redis-server", "--maxmemory", "160mb", "--maxmemory-policy", "allkeys-lru"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 3

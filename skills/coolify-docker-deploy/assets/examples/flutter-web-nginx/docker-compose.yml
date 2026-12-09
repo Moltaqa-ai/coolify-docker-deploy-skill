@@ -1,0 +1,26 @@
+# Golden: Flutter Web / static SPA via nginx-unprivileged
+x-defaults: &defaults
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  flutter_web:
+    <<: *defaults
+    build:
+      context: .
+      dockerfile: Dockerfile
+    cpus: 0.25
+    mem_limit: 128m
+    mem_reservation: 64m
+    expose:
+      - "8080"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s

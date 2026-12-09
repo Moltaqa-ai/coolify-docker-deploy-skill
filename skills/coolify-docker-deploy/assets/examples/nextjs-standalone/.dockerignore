@@ -1,0 +1,65 @@
+# Prepared by: Eng. Ahmed Assem AI Engineer
+# Standard .dockerignore for Python, Node/Next.js, Laravel, and Flutter Web projects.
+# Default baseline — trim per project. Do not exclude paths the image must COPY
+# (for example keep tests/ or docs/ if packaging or runtime needs them).
+
+# Version control & CI
+.git
+.gitignore
+.github
+.gitlab-ci.yml
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Docker files
+Dockerfile*
+docker-compose*.yml
+compose*.yaml
+.dockerignore
+
+# Python
+.venv
+venv
+__pycache__
+*.py[cod]
+.pytest_cache
+.mypy_cache
+.ruff_cache
+
+# Node / Next.js / Frontend
+node_modules
+.next
+dist
+out
+coverage
+npm-debug.log*
+yarn-error.log*
+
+# Laravel / PHP
+vendor
+storage/logs/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
+
+# Flutter
+build/
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+
+# IDE & OS
+.vscode
+.idea
+.DS_Store
+Thumbs.db
+*.log
+# Optional exclusions — remove these lines if the build copies them:
+README.md
+docs/
+tests/

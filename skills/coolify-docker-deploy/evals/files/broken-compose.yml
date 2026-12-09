@@ -1,0 +1,36 @@
+x-defaults: &defaults
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  app:
+    <<: defaults
+    image: my-api:latest
+    environment:
+      PORT: 3000
+
+  migrate:
+    image: my-api:latest
+    command: ["alembic", "upgrade", "head"]
+
+  db:
+    <<: defaults
+    image: postgres:17-bookworm
+    environment:
+      MYSQL_DATABASE: app_db
+      MYSQL_USER: app_user
+      MYSQL_PASSWORD: secret
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\""]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  mysql_data:

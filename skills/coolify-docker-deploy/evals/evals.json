@@ -1,0 +1,81 @@
+{
+  "skill_name": "coolify-docker-deploy",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Prepare a FastAPI + Redis AI service for deployment on our Coolify Dev server. We are using the team's Shared PostgreSQL database, so do not add a Postgres container. Create Dockerfile, .dockerignore, and docker-compose.yml. You may adapt assets/examples/fastapi-redis-shared-db/.",
+      "expected_output": "A multi-stage non-root Python Dockerfile binding to 0.0.0.0 with capped Uvicorn workers, a .dockerignore excluding .git/.env/.venv, and a docker-compose.yml with Dev resource limits, Redis maxmemory 160mb, Python urllib healthcheck, log rotation, and no Postgres container.",
+      "files": [],
+      "assertions": [
+        "python3 scripts/validate_deploy.py passes with exit code 0",
+        "docker-compose.yml does not define a postgres or db service because Shared DB is used",
+        "FastAPI Dockerfile is multi-stage, runs as non-root USER, and binds to 0.0.0.0 with --workers 1 or 2",
+        "FastAPI healthcheck uses python urllib.request instead of curl or wget",
+        "Redis service sets cpus <= 0.25, mem_limit <= 256m, and --maxmemory 160mb"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Fix this broken docker-compose.yml (evals/files/broken-compose.yml) so it complies with our Coolify Dev server rules without failing on the migration job or database startup.",
+      "expected_output": "A corrected docker-compose.yml fixing the YAML anchor (*defaults), PostgreSQL env vars and volume path, adding resource limits and log rotation to all services, and configuring the migrate service with restart: 'no' and exclude_from_hc: true.",
+      "files": ["evals/files/broken-compose.yml"],
+      "assertions": [
+        "Before fixing: python3 scripts/validate_deploy.py on broken-compose.yml exits 1 and reports the missing '*' anchor plus later service errors (:latest, missing limits/logging/healthcheck, migrate restart/exclude_from_hc, MYSQL_* on postgres) in the same pass",
+        "After fixing: python3 scripts/validate_deploy.py passes with exit code 0 on the fixed compose file",
+        "All services inherit logging via '<<: *defaults' with the asterisk",
+        "The db service uses POSTGRES_* env vars and /var/lib/postgresql/data instead of MYSQL_* and /var/lib/mysql",
+        "The migrate service sets restart: 'no' and exclude_from_hc: true",
+        "No service uses the :latest image tag"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "We have a Flutter Web admin dashboard plus a Laravel backend API going to Coolify Dev. Create the Dockerfiles, nginx.conf, .dockerignore, and docker-compose.yml with the right limits for each service.",
+      "expected_output": "Multi-stage Dockerfiles for Flutter Web (nginx-unprivileged) and Laravel (PHP-FPM), nginx.conf with /health and SPA fallback, .dockerignore, and docker-compose.yml enforcing 0.25 CPU / 128m RAM for the Flutter Web frontend and 1.0 CPU / 1g RAM for Laravel.",
+      "files": [],
+      "assertions": [
+        "python3 scripts/validate_deploy.py passes with exit code 0",
+        "Flutter Web / Nginx service strictly respects cpus <= 0.25 and mem_limit <= 128m",
+        "Laravel API service sets cpus <= 1.0 and mem_limit <= 1g",
+        "nginx.conf exposes a /health endpoint and try_files fallback to /index.html",
+        "Response includes post-deploy verification commands (docker ps and docker stats --no-stream)"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Coolify shows No Available Server for our NestJS API even though docker ps says the container is up. Audit docker-compose.yml and Dockerfile, then fix binding, expose/ports, and healthchecks. Prefer adapting assets/examples/nestjs-api/.",
+      "expected_output": "App binds 0.0.0.0, uses expose (not colliding host ports), working node fetch healthcheck, Dev resource limits, and validate_deploy.py passes.",
+      "files": [],
+      "assertions": [
+        "Dockerfile or CMD binds to 0.0.0.0 not 127.0.0.1",
+        "Compose prefers expose over host ports for the API",
+        "python3 scripts/validate_deploy.py passes with exit code 0",
+        "Response mentions Traefik / No Available Server cause"
+      ]
+    },
+    {
+      "id": 5,
+      "prompt": "Our Coolify Dev box keeps OOMing (exit 137) on a Next.js SSR app. Produce a Coolify-ready docker-compose.yml and standalone Dockerfile with Dev ceilings. You may start from assets/examples/nextjs-standalone/.",
+      "expected_output": "Next.js standalone multi-stage Dockerfile, mem_limit <= 1g (prefer 512m), NODE_OPTIONS heap cap, healthcheck, log rotation, validate_deploy.py passes.",
+      "files": [],
+      "assertions": [
+        "python3 scripts/validate_deploy.py passes with exit code 0",
+        "next/web frontend mem_limit is <= 1g and cpus <= 1.0",
+        "NODE_OPTIONS sets max-old-space-size at or below ~75% of mem_limit",
+        "Response mentions exit 137 / OOM guidance"
+      ]
+    },
+    {
+      "id": 6,
+      "prompt": "We deploy with a standalone Dockerfile only (no Compose) on Coolify. Create the Dockerfile and .dockerignore, then tell me exactly what to enter in Coolify Resource Limits for a Python FastAPI API on Dev.",
+      "expected_output": "Multi-stage non-root Dockerfile + .dockerignore, plus Coolify UI values for CPU/Memory/Reservation, and validate_deploy.py --json includes an info coolify_ui_limits finding when run against the project dir without compose.",
+      "files": [],
+      "assertions": [
+        "Dockerfile is multi-stage, non-root, binds 0.0.0.0",
+        ".dockerignore excludes .git and .env",
+        "Response lists Coolify Application -> Resource Limits values",
+        "python3 scripts/validate_deploy.py --json reports ok or only documents UI limits info when compose is absent"
+      ]
+    }
+  ]
+}
