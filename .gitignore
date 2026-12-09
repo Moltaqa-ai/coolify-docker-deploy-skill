@@ -8,3 +8,5 @@ node_modules/
 .DS_Store
 Thumbs.db
 *.zip
+# CI requires GitHub token scope 'workflow' to push; keep local until then
+.github/workflows/
