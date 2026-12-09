@@ -1,43 +1,55 @@
-# Coolify Docker Deploy — Company Agent Skill
+<p align="center">
+  <img src="./assets/readme/hero.svg" width="100%" alt="Coolify Docker Deploy — company agent skill that enforces Dev CPU/RAM, healthchecks, and Traefik-safe Compose">
+</p>
 
-Private team skill that standardizes `Dockerfile`, `docker-compose.yml`, and `.dockerignore` for Coolify Dev deployments across Flutter Web, Frontend, Backend, and Python AI stacks.
+**Private Moltaqa agent skill** that makes coding agents write Coolify-safe `Dockerfile`, `docker-compose.yml`, and `.dockerignore` files — with Dev resource ceilings, healthchecks, and Traefik routing rules baked in.
 
 | | |
 | :--- | :--- |
-| **Skill path** | `skills/coolify-docker-deploy/` |
-| **Version** | `1.3.1` (see skill `SKILL.md` metadata) |
-| **License** | MIT (`LICENSE`) |
-| **Maintainer** | Eng. Ahmed Assem AI Engineer |
-| **Compat** | [`COMPAT.md`](COMPAT.md) |
-| **Changelog** | [`CHANGELOG.md`](CHANGELOG.md) |
+| Skill | [`skills/coolify-docker-deploy/`](skills/coolify-docker-deploy/) |
+| Version | `1.3.1` |
+| License | MIT |
+| Maintainer | Eng. Ahmed Assem AI Engineer |
+| Compat | [`COMPAT.md`](COMPAT.md) · Changelog [`CHANGELOG.md`](CHANGELOG.md) |
 
-Dev CPU/RAM ceilings and Coolify conventions in this repo are **internal**. Keep the GitHub repository **private** under the company org (recommended: `Moltaqa-ai`), not a public personal account.
+---
 
-## Install for the team
+## What you get
 
-### One-command (recommended)
+Agents stop inventing unbounded Compose. Instead they copy from golden stacks and pass an automated validator before anyone hits Coolify.
 
-```bash
-# Linux/macOS — from this registry repo, targeting another project:
-./scripts/install-skill.sh /path/to/project
+| Proof | What it covers |
+| :--- | :--- |
+| Golden examples | FastAPI + Redis, Flutter Web/Nginx, Laravel, NestJS, Next.js standalone |
+| `validate_deploy.py` | Limits, logging, healthchecks, anchors, `:latest`, Redis `maxmemory`, migrate `restart: "no"` |
+| `grade_fixtures.py` | Goldens must pass; broken Compose must fail with the full error set |
+| Installers | Cursor / Antigravity / Codex **and** Claude Code (tests/evals excluded from project copies) |
 
-# Windows PowerShell:
+Full skill docs (rules, references, evals): [`skills/coolify-docker-deploy/README.md`](skills/coolify-docker-deploy/README.md)
+
+---
+
+## How it works
+
+<p align="center">
+  <img src="./assets/readme/workflow.svg" width="100%" alt="Install the skill, run validate_deploy.py, deploy on Coolify and verify healthy containers">
+</p>
+
+1. **Install** the skill into a project (or keep it global).
+2. **Validate** Compose/Dockerfile locally or in CI (`--json` for structured reports).
+3. **Deploy** on Coolify, then confirm `(healthy)` and capped `MEM LIMIT` on the server.
+
+---
+
+## First successful use
+
+```powershell
+# From this registry, into any project:
 .\scripts\install-skill.ps1 -TargetRoot C:\path\to\project
+
+# Or Linux/macOS:
+./scripts/install-skill.sh /path/to/project
 ```
-
-This copies runtime skill files into both:
-- `<project>/.agents/skills/coolify-docker-deploy` (Cursor / Antigravity / Codex)
-- `<project>/.claude/skills/coolify-docker-deploy` (Claude Code)
-
-`tests/` and `evals/` stay in the registry repo and are not copied into projects.
-
-### GitHub CLI
-
-```bash
-gh skill install OWNER/coolify-docker-deploy-skill coolify-docker-deploy --scope project
-```
-
-### Validate / CI locally
 
 ```bash
 python skills/coolify-docker-deploy/scripts/validate_deploy.py /path/to/project
@@ -46,23 +58,26 @@ python skills/coolify-docker-deploy/scripts/grade_fixtures.py
 python -m pytest skills/coolify-docker-deploy/tests -v
 ```
 
-CI workflow: `.github/workflows/ci.yml` (pytest + fixture grade + JSON smoke).
+Trigger in chat: `/coolify-docker-deploy`
 
-## What’s new in 1.3.1
+Optional: `gh skill install Moltaqa-ai/coolify-docker-deploy-skill coolify-docker-deploy --scope project`
 
-- Laravel golden example (`laravel-api`)
-- Installers target Cursor/Antigravity/Codex **and** Claude Code; skip `tests/` + `evals/` in project copies
-- Distribution ZIP uses POSIX path separators
+---
 
-## 1.3.0 highlights
+## Four rules agents must keep
 
-- Golden examples, `--json` reports, fixture grader, CI, install helpers
+1. Multi-stage, non-root Dockerfile with pinned image tags (never `:latest`).
+2. `.dockerignore` that excludes `.git` / `.env*` (trim optional excludes per project).
+3. Explicit `cpus` + `mem_limit` within Dev ceilings (or `--production` with limits still set).
+4. Healthchecks + log rotation; one-off migrate/seed jobs use `restart: "no"` and `exclude_from_hc: true`.
 
-Full skill docs: [`skills/coolify-docker-deploy/README.md`](skills/coolify-docker-deploy/README.md).
+---
 
-## Ownership and change process
+## Ownership
 
-1. **Maintainer** owns Dev limit table changes, Coolify gotchas, and `validate_deploy.py` behavior.
-2. Open a PR against this repo for any rule or template change; bump `metadata.version` in `skills/coolify-docker-deploy/SKILL.md` and add a `CHANGELOG.md` entry in the same PR.
-3. After merge, re-run `install-skill` (or re-copy) into active project repos so agents do not keep a stale copy.
-4. Do not encode Coolify API tokens, server IPs, or production credentials in this skill.
+1. Maintainer owns Dev limit table changes, Coolify gotchas, and `validate_deploy.py`.
+2. Rule changes land in a PR with a `SKILL.md` version bump and `CHANGELOG.md` entry.
+3. After merge, re-run `install-skill` in active projects so agents do not keep a stale copy.
+4. Never commit Coolify tokens, SSH keys, server IPs, or production credentials here.
+
+This repository is **private** on purpose — Dev ceilings and Coolify conventions are internal.
