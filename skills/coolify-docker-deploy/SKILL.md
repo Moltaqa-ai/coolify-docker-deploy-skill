@@ -5,7 +5,7 @@ license: MIT
 compatibility: Works with any Agent Skills-compatible coding agent (Claude Code, Cursor, Codex, Windsurf, Antigravity, Gemini CLI). Requires Python 3.9+ with PyYAML (or uv) to run scripts/validate_deploy.py.
 metadata:
   author: "Eng. Ahmed Assem AI Engineer"
-  version: "1.3.1"
+  version: "1.4.1"
   maintainer: "Eng. Ahmed Assem AI Engineer"
 ---
 
@@ -52,7 +52,7 @@ Progress checklist:
 
 - [ ] Step 1: Identify deployment mode (`docker-compose.yml` vs standalone `Dockerfile`) and project stack
 - [ ] Step 2: Load only the matching stack reference from `references/`
-- [ ] Step 3: Create or update `Dockerfile`, `.dockerignore`, and `docker-compose.yml` — start from the closest golden under `assets/examples/` (or `assets/docker-compose.template.yml`)
+- [ ] Step 3: Create or update `Dockerfile`, `.dockerignore`, and `docker-compose.yml` - start from the closest golden under `assets/examples/` (or `assets/docker-compose.template.yml`)
 - [ ] Step 4: Run `scripts/validate_deploy.py <project_dir>` (add `--json` for CI/PR reports) and fix every blocker
 - [ ] Step 5: Deliver the final files plus post-deploy verification commands (and Coolify UI Resource Limits instructions if using a standalone `Dockerfile`)
 
@@ -89,6 +89,10 @@ Read only the file(s) matching the project's stack:
 | Env vars missing in Coolify UI | Hardcoded `KEY=value` or gitignored `env_file:` | Use `${KEY:?Set KEY}` or Coolify `SERVICE_*` magic variables in `environment:` |
 | `Bind for 0.0.0.0:XXXX failed` | Host `ports:` published by another Dev project | Remove `ports:` and route through Coolify Traefik via `expose:` |
 | Container restarts with Exit Code `137` | OOMKilled (exceeded `mem_limit`) | Cap runtime workers (`--workers 1-2`, `pm.max_children`, `NODE_OPTIONS` at 75% RAM) before raising `mem_limit` |
+
+### Per-Project Overrides (Optional)
+
+For projects where a single service legitimately needs higher Dev limits (for example ONNX/AI inference needing `cpus: 2.0`), a custom one-off job name, or an allowed host port (UDP/WebRTC), create a `.coolify-deploy.yml` in the repo root (template in `assets/coolify-deploy.template.yml`). This keeps strict Dev ceilings active for all other services instead of disabling all checks with `--production`.
 
 ## Validation Loop
 

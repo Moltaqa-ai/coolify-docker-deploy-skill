@@ -1,4 +1,4 @@
-# Coolify Docker Deploy — Agent Skill (`v1.3.1`)
+# Coolify Docker Deploy — Agent Skill (`v1.4.1`)
 
 **Prepared by:** Eng. Ahmed Assem AI Engineer  
 **Maintainer:** Eng. Ahmed Assem AI Engineer  
@@ -203,3 +203,9 @@ To benchmark agent behavior following [`agentskills.io/skill-creation/evaluating
 2. Grade each run against the listed `assertions` (primarily via `scripts/validate_deploy.py`).
 3. Keep `SKILL.md` under 500 lines and move stack-specific details into `references/`.
 4. Increment `metadata.version` in `SKILL.md` whenever rules or templates change.
+
+---
+
+## Optional Per-Project Overrides (`.coolify-deploy.yml`)
+
+When one service legitimately needs a Dev exception (such as `cpus: 2.0` for ONNX inference, a custom one-off job name, or an allowed UDP/WebRTC host port), add `.coolify-deploy.yml` to the repo root (see `assets/coolify-deploy.template.yml`). `validate_deploy.py` auto-discovers it while continuing to enforce strict Dev ceilings on every other service.

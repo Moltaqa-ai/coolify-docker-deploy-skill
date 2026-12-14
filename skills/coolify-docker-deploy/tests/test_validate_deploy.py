@@ -12,6 +12,7 @@ sys.path.insert(0, str(SCRIPTS_DIR))
 
 from validate_deploy import (  # noqa: E402
     build_report,
+    load_deploy_config,
     validate_compose,
     validate_directory,
     validate_dockerfile,
@@ -240,3 +241,174 @@ CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "8000"]
     report = build_report(tmp_path, errors, warnings, status)
     assert report["ok"] is True
     assert any(f["code"] == "coolify_ui_limits" for f in report["findings"])
+
+
+def test_multiline_healthcheck_127_is_not_flagged_as_cmd(tmp_path: Path) -> None:
+    df = tmp_path / "Dockerfile"
+    df.write_text(
+        "# syntax=docker/dockerfile:1.7\n"
+        "FROM python:3.12-slim-bookworm AS builder\n"
+        "FROM python:3.12-slim-bookworm AS runtime\n"
+        "USER appuser\n"
+        "HEALTHCHECK --interval=30s --timeout=5s --retries=3 \\\n"
+        "  CMD python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')\"\n"
+        "CMD [\"uvicorn\", \"app.main:app\", \"--host\", \"0.0.0.0\", \"--port\", \"8000\"]\n",
+        encoding="utf-8",
+    )
+    errors, warnings = validate_dockerfile(df)
+    assert errors == []
+    assert warnings == []
+
+
+def test_multiline_cmd_binding_127_is_still_caught(tmp_path: Path) -> None:
+    df = tmp_path / "Dockerfile"
+    df.write_text(
+        "FROM python:3.12-slim-bookworm AS builder\n"
+        "FROM python:3.12-slim-bookworm AS runtime\n"
+        "USER appuser\n"
+        "CMD [\"uvicorn\", \"app.main:app\", \\\n"
+        "  \"--host\", \"127.0.0.1\", \"--port\", \"8000\"]\n",
+        encoding="utf-8",
+    )
+    errors, _ = validate_dockerfile(df)
+    assert any("127.0.0.1" in e for e in errors)
+
+
+def test_coolify_deploy_yml_per_service_override_keeps_other_dev_caps(tmp_path: Path) -> None:
+    (tmp_path / ".coolify-deploy.yml").write_text(
+        "profile: dev\n"
+        "one_off_services:\n"
+        "  - backfill-embeddings\n"
+        "allow_host_ports:\n"
+        "  - ceph-api\n"
+        "overrides:\n"
+        "  ceph-api:\n"
+        "    cpus: 2.0\n"
+        "    mem_limit: 2g\n"
+        "    reason: \"ONNX inference\"\n",
+        encoding="utf-8",
+    )
+    (tmp_path / "docker-compose.yml").write_text(
+        "x-defaults: &defaults\n"
+        "  restart: unless-stopped\n"
+        "  logging:\n"
+        "    driver: json-file\n"
+        "    options:\n"
+        "      max-size: \"10m\"\n"
+        "      max-file: \"3\"\n"
+        "\n"
+        "services:\n"
+        "  ceph-api:\n"
+        "    <<: *defaults\n"
+        "    image: myorg/ceph-api:1.0.0\n"
+        "    cpus: 2.0\n"
+        "    mem_limit: 2g\n"
+        "    ports:\n"
+        "      - \"8000:8000\"\n"
+        "    healthcheck:\n"
+        "      test: [\"CMD\", \"python\", \"-c\", \"print(1)\"]\n"
+        "\n"
+        "  backfill-embeddings:\n"
+        "    <<: *defaults\n"
+        "    image: myorg/ceph-api:1.0.0\n"
+        "    restart: \"no\"\n"
+        "    exclude_from_hc: true\n"
+        "    cpus: 0.5\n"
+        "    mem_limit: 512m\n"
+        "\n"
+        "  redis:\n"
+        "    <<: *defaults\n"
+        "    image: redis:7.4-alpine\n"
+        "    cpus: 0.5\n"
+        "    mem_limit: 256m\n"
+        "    command: [\"redis-server\", \"--maxmemory\", \"160mb\", \"--maxmemory-policy\", \"allkeys-lru\"]\n"
+        "    healthcheck:\n"
+        "      test: [\"CMD\", \"redis-cli\", \"ping\"]\n",
+        encoding="utf-8",
+    )
+    errors, warnings, status = validate_directory(tmp_path, False)
+    assert status == 0
+    assert warnings == []
+    assert len(errors) == 1
+    assert "redis" in errors[0].lower() and "exceeds dev ceiling" in errors[0].lower()
+
+
+def test_compose_discovers_nested_service_dockerfiles(tmp_path: Path) -> None:
+    backend_dir = tmp_path / "backend"
+    backend_dir.mkdir()
+    (backend_dir / "Dockerfile").write_text(
+        "FROM python:3.12-slim-bookworm\nCMD ['python', 'app.py']\n",
+        encoding="utf-8",
+    )
+    (tmp_path / ".dockerignore").write_text(".git\n.env\n", encoding="utf-8")
+    (tmp_path / "docker-compose.yml").write_text(
+        "x-defaults: &defaults\n"
+        "  restart: unless-stopped\n"
+        "  logging:\n"
+        "    driver: json-file\n"
+        "    options:\n"
+        "      max-size: \"10m\"\n"
+        "      max-file: \"3\"\n"
+        "\n"
+        "services:\n"
+        "  api:\n"
+        "    <<: *defaults\n"
+        "    build:\n"
+        "      context: ./backend\n"
+        "      dockerfile: Dockerfile\n"
+        "    cpus: 1.0\n"
+        "    mem_limit: 1g\n"
+        "    healthcheck:\n"
+        "      test: [\"CMD\", \"python\", \"-c\", \"print(1)\"]\n",
+        encoding="utf-8",
+    )
+    errors, _, status = validate_directory(tmp_path, False)
+    assert status == 0
+    assert any("backend/Dockerfile" in e and "multi-stage" in e for e in errors)
+
+
+def test_override_rejects_bool_non_positive_and_nan_values(tmp_path: Path) -> None:
+    (tmp_path / ".coolify-deploy.yml").write_text(
+        "overrides:\n"
+        "  bad-bool:\n"
+        "    cpus: true\n"
+        "  bad-zero:\n"
+        "    cpus: 0\n"
+        "    mem_limit: 0m\n"
+        "  bad-nan:\n"
+        "    cpus: .nan\n",
+        encoding="utf-8",
+    )
+    _, errors = load_deploy_config(tmp_path)
+    assert len(errors) == 4
+    assert any("bad-bool.cpus" in e for e in errors)
+    assert any("bad-zero.cpus" in e for e in errors)
+    assert any("bad-zero.mem_limit" in e for e in errors)
+    assert any("bad-nan.cpus" in e for e in errors)
+
+
+def test_compose_reports_missing_local_dockerfile_as_error(tmp_path: Path) -> None:
+    (tmp_path / "docker-compose.yml").write_text(
+        "x-defaults: &defaults\n"
+        "  restart: unless-stopped\n"
+        "  logging:\n"
+        "    driver: json-file\n"
+        "    options:\n"
+        "      max-size: \"10m\"\n"
+        "      max-file: \"3\"\n"
+        "\n"
+        "services:\n"
+        "  api:\n"
+        "    <<: *defaults\n"
+        "    build:\n"
+        "      context: ./backend\n"
+        "      dockerfile: Dockerfile.typo\n"
+        "    cpus: 1.0\n"
+        "    mem_limit: 1g\n"
+        "    healthcheck:\n"
+        "      test: [\"CMD\", \"python\", \"-c\", \"print(1)\"]\n",
+        encoding="utf-8",
+    )
+    errors, _, status = validate_directory(tmp_path, False)
+    assert status == 0
+    assert any("Dockerfile.typo" in e and "not found" in e for e in errors)

@@ -7,7 +7,7 @@
 | | |
 | :--- | :--- |
 | Skill | [`skills/coolify-docker-deploy/`](skills/coolify-docker-deploy/) |
-| Version | `1.3.1` |
+| Version | `1.4.1` |
 | License | MIT |
 | Maintainer | Eng. Ahmed Assem AI Engineer |
 | Compat | [`COMPAT.md`](COMPAT.md) · Changelog [`CHANGELOG.md`](CHANGELOG.md) |

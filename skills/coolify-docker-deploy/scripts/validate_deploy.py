@@ -7,20 +7,22 @@
 Coolify Docker Deployment Validator
 Author: Eng. Ahmed Assem AI Engineer
 
-Validates docker-compose.yml (or compose.yaml), Dockerfile, and .dockerignore
-against team Coolify Dev Server deployment standards.
+Validates docker-compose.yml (or compose.yaml), all referenced Dockerfiles,
+and .dockerignore files against team Coolify Dev Server deployment standards,
+with optional per-project overrides via .coolify-deploy.yml.
 
 Usage:
-    python3 validate_deploy.py <project_dir_or_compose_file> [--production] [--json]
+    python3 validate_deploy.py <project_dir_or_compose_file> [--production] [--config FILE] [--json]
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 import sys
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
@@ -48,6 +50,7 @@ COMPOSE_FILENAMES = (
     "compose.yml",
     "compose.yaml",
 )
+CONFIG_FILENAMES = (".coolify-deploy.yml", ".coolify-deploy.yaml")
 SERVICE_PREFIX_RE = re.compile(r"^Service '([^']+)':\s*(.*)$")
 REPORT_SCHEMA_VERSION = 1
 
@@ -59,6 +62,22 @@ class Finding:
     service: str | None = None
     file: str | None = None
     code: str = "rule"
+
+
+@dataclass(frozen=True)
+class ServiceOverride:
+    cpus: float | None = None
+    mem_limit_mb: float | None = None
+    reason: str | None = None
+
+
+@dataclass(frozen=True)
+class DeployConfig:
+    profile: str = "dev"  # dev | production
+    one_off_services: frozenset[str] = field(default_factory=frozenset)
+    allow_host_ports: frozenset[str] = field(default_factory=frozenset)
+    overrides: dict[str, ServiceOverride] = field(default_factory=dict)
+    source: str | None = None
 
 
 def parse_memory_mb(value: Any) -> float | None:
@@ -80,6 +99,96 @@ def parse_memory_mb(value: Any) -> float | None:
     return amount / (1024.0 * 1024.0)
 
 
+def _parse_override_entry(
+    cfg_name: str,
+    svc_name: str,
+    entry: Any,
+) -> tuple[ServiceOverride | None, list[str]]:
+    if not isinstance(entry, dict):
+        return None, [f"{cfg_name}: Override for '{svc_name}' must be a mapping."]
+
+    errors: list[str] = []
+    ov_cpu: float | None = None
+    if "cpus" in entry and entry["cpus"] is not None:
+        raw_cpu = entry["cpus"]
+        if isinstance(raw_cpu, bool):
+            errors.append(f"{cfg_name}: Override '{svc_name}.cpus' must be a positive number.")
+        else:
+            try:
+                parsed = float(raw_cpu)
+                if not math.isfinite(parsed) or parsed <= 0:
+                    errors.append(f"{cfg_name}: Override '{svc_name}.cpus' must be finite and > 0.")
+                else:
+                    ov_cpu = parsed
+            except (ValueError, TypeError):
+                errors.append(f"{cfg_name}: Override '{svc_name}.cpus' is invalid.")
+
+    ov_mem: float | None = None
+    if "mem_limit" in entry and entry["mem_limit"] is not None:
+        raw_mem = entry["mem_limit"]
+        parsed_mem = None if isinstance(raw_mem, bool) else parse_memory_mb(raw_mem)
+        if parsed_mem is None or not math.isfinite(parsed_mem) or parsed_mem <= 0:
+            errors.append(f"{cfg_name}: Override '{svc_name}.mem_limit' must be a positive memory size.")
+        else:
+            ov_mem = parsed_mem
+
+    reason = str(entry["reason"]).strip() if entry.get("reason") else None
+    return ServiceOverride(cpus=ov_cpu, mem_limit_mb=ov_mem, reason=reason), errors
+
+
+def load_deploy_config(
+    search_dir: Path,
+    explicit_path: Path | None = None,
+) -> tuple[DeployConfig, list[str]]:
+    """Load optional .coolify-deploy.yml project overrides."""
+    cfg_path = explicit_path or next(
+        (search_dir / name for name in CONFIG_FILENAMES if (search_dir / name).exists()),
+        None,
+    )
+    if cfg_path is None:
+        return DeployConfig(), []
+    if not cfg_path.exists():
+        return DeployConfig(), [f"Config file does not exist: {cfg_path}"]
+
+    try:
+        raw = yaml.safe_load(cfg_path.read_text(encoding="utf-8")) or {}
+    except yaml.YAMLError as exc:
+        return DeployConfig(), [f"{cfg_path.name}: Invalid YAML syntax: {exc}"]
+    if not isinstance(raw, dict):
+        return DeployConfig(), [f"{cfg_path.name}: Top-level config must be a YAML mapping."]
+
+    errors: list[str] = []
+    profile = str(raw.get("profile", "dev")).strip().lower()
+    if profile not in ("dev", "production"):
+        errors.append(f"{cfg_path.name}: 'profile' must be 'dev' or 'production' (got '{profile}').")
+        profile = "dev"
+
+    one_offs = frozenset(str(x).strip() for x in (raw.get("one_off_services") or []) if str(x).strip())
+    allow_ports = frozenset(str(x).strip() for x in (raw.get("allow_host_ports") or []) if str(x).strip())
+
+    overrides: dict[str, ServiceOverride] = {}
+    raw_overrides = raw.get("overrides") or {}
+    if not isinstance(raw_overrides, dict):
+        errors.append(f"{cfg_path.name}: 'overrides' must be a mapping of service names.")
+    else:
+        for svc_name, entry in raw_overrides.items():
+            parsed_ov, ov_errors = _parse_override_entry(cfg_path.name, str(svc_name), entry)
+            errors.extend(ov_errors)
+            if parsed_ov is not None:
+                overrides[str(svc_name)] = parsed_ov
+
+    return (
+        DeployConfig(
+            profile=profile,
+            one_off_services=one_offs,
+            allow_host_ports=allow_ports,
+            overrides=overrides,
+            source=str(cfg_path),
+        ),
+        errors,
+    )
+
+
 def infer_service_limits(name: str, svc: dict[str, Any]) -> tuple[str, float, float]:
     """Return (category_label, max_cpu, max_ram_mb) for Dev server baseline."""
     lower_name = name.lower()
@@ -98,7 +207,9 @@ def infer_service_limits(name: str, svc: dict[str, Any]) -> tuple[str, float, fl
     return ("Backend / App", 1.0, 1024.0)
 
 
-def is_one_off_service(name: str) -> bool:
+def is_one_off_service(name: str, config: DeployConfig | None = None) -> bool:
+    if config and name in config.one_off_services:
+        return True
     lower = name.lower()
     return any(token in lower for token in ONE_OFF_NAMES)
 
@@ -142,8 +253,16 @@ def check_image_pin(svc_name: str, image: str) -> list[str]:
     return []
 
 
-def check_cpu_ceiling(svc_name: str, svc: dict[str, Any], cpus: Any) -> list[str]:
+def check_cpu_ceiling(
+    svc_name: str,
+    svc: dict[str, Any],
+    cpus: Any,
+    config: DeployConfig | None = None,
+) -> list[str]:
     category, max_cpu, _ = infer_service_limits(svc_name, svc)
+    override = config.overrides.get(svc_name) if config else None
+    if override and override.cpus is not None:
+        max_cpu = override.cpus
     try:
         cpu_val = float(cpus)
     except (ValueError, TypeError):
@@ -155,8 +274,16 @@ def check_cpu_ceiling(svc_name: str, svc: dict[str, Any], cpus: Any) -> list[str
     return []
 
 
-def check_mem_ceiling(svc_name: str, svc: dict[str, Any], mem_limit: Any) -> list[str]:
+def check_mem_ceiling(
+    svc_name: str,
+    svc: dict[str, Any],
+    mem_limit: Any,
+    config: DeployConfig | None = None,
+) -> list[str]:
     category, _, max_ram_mb = infer_service_limits(svc_name, svc)
+    override = config.overrides.get(svc_name) if config else None
+    if override and override.mem_limit_mb is not None:
+        max_ram_mb = override.mem_limit_mb
     ram_mb = parse_memory_mb(mem_limit)
     if ram_mb is None:
         return [f"Service '{svc_name}': Invalid 'mem_limit' value '{mem_limit}'."]
@@ -172,6 +299,7 @@ def check_resource_limits(
     svc_name: str,
     svc: dict[str, Any],
     production: bool,
+    config: DeployConfig | None = None,
 ) -> list[str]:
     errors: list[str] = []
     cpus = svc.get("cpus")
@@ -180,12 +308,12 @@ def check_resource_limits(
         errors.append(f"Service '{svc_name}': Missing 'cpus' limit.")
     if mem_limit is None:
         errors.append(f"Service '{svc_name}': Missing 'mem_limit'.")
-    if production:
+    if production or (config and config.profile == "production"):
         return errors
     if cpus is not None:
-        errors.extend(check_cpu_ceiling(svc_name, svc, cpus))
+        errors.extend(check_cpu_ceiling(svc_name, svc, cpus, config))
     if mem_limit is not None:
-        errors.extend(check_mem_ceiling(svc_name, svc, mem_limit))
+        errors.extend(check_mem_ceiling(svc_name, svc, mem_limit, config))
     return errors
 
 
@@ -219,8 +347,12 @@ def check_one_off_job(svc_name: str, svc: dict[str, Any]) -> list[str]:
     return errors
 
 
-def check_health_or_one_off(svc_name: str, svc: dict[str, Any]) -> list[str]:
-    if is_one_off_service(svc_name):
+def check_health_or_one_off(
+    svc_name: str,
+    svc: dict[str, Any],
+    config: DeployConfig | None = None,
+) -> list[str]:
+    if is_one_off_service(svc_name, config):
         return check_one_off_job(svc_name, svc)
     if "healthcheck" not in svc:
         return [f"Service '{svc_name}': Missing 'healthcheck' block."]
@@ -293,9 +425,14 @@ def warn_weak_secrets(svc_name: str, env_raw: dict[str, Any]) -> list[str]:
     return warnings
 
 
-def collect_service_warnings(svc_name: str, svc: dict[str, Any]) -> list[str]:
+def collect_service_warnings(
+    svc_name: str,
+    svc: dict[str, Any],
+    config: DeployConfig | None = None,
+) -> list[str]:
     warnings: list[str] = []
-    if svc.get("ports"):
+    allow_ports = config.allow_host_ports if config else frozenset()
+    if svc.get("ports") and svc_name not in allow_ports:
         warnings.append(
             f"Service '{svc_name}': Publishes host 'ports:'. On Coolify, remove 'ports:' "
             "and use 'expose:' or SERVICE_URL_<NAME>_<PORT> so Traefik routes traffic "
@@ -316,6 +453,7 @@ def validate_service(
     svc_name: str,
     svc: dict[str, Any],
     production: bool,
+    config: DeployConfig | None = None,
 ) -> tuple[list[str], list[str]]:
     if not isinstance(svc, dict):
         return [f"Service '{svc_name}': Must be a YAML mapping."], []
@@ -323,12 +461,12 @@ def validate_service(
     image = str(svc.get("image", ""))
     errors: list[str] = []
     errors.extend(check_image_pin(svc_name, image))
-    errors.extend(check_resource_limits(svc_name, svc, production))
+    errors.extend(check_resource_limits(svc_name, svc, production, config))
     errors.extend(check_logging(svc_name, svc))
-    errors.extend(check_health_or_one_off(svc_name, svc))
+    errors.extend(check_health_or_one_off(svc_name, svc, config))
     errors.extend(check_database_mismatch(svc_name, image, svc))
     errors.extend(check_redis_maxmemory(svc_name, image, svc))
-    return errors, collect_service_warnings(svc_name, svc)
+    return errors, collect_service_warnings(svc_name, svc, config)
 
 
 def load_compose_services(compose_path: Path, repaired_text: str) -> tuple[dict[str, Any] | None, str | None]:
@@ -341,7 +479,53 @@ def load_compose_services(compose_path: Path, repaired_text: str) -> tuple[dict[
     return data["services"], None
 
 
-def validate_compose(compose_path: Path, production: bool = False) -> tuple[list[str], list[str]]:
+REMOTE_BUILD_RE = re.compile(r"^(https?://|git@|ssh://|github\.com/)", re.IGNORECASE)
+
+
+def discover_compose_dockerfiles(
+    compose_path: Path,
+    services: dict[str, Any],
+) -> tuple[list[tuple[Path, Path]], list[str]]:
+    """Return unique local (build_context_dir, dockerfile_path) pairs and missing-file errors."""
+    base_dir = compose_path.parent
+    discovered: list[tuple[Path, Path]] = []
+    missing_errors: list[str] = []
+    seen: set[Path] = set()
+
+    for svc_name, svc in services.items():
+        if not isinstance(svc, dict) or "build" not in svc:
+            continue
+        build_cfg = svc["build"]
+        if isinstance(build_cfg, str):
+            ctx_raw, df_raw = build_cfg, "Dockerfile"
+        elif isinstance(build_cfg, dict):
+            ctx_raw = str(build_cfg.get("context", "."))
+            df_raw = str(build_cfg.get("dockerfile", "Dockerfile"))
+        else:
+            continue
+
+        if REMOTE_BUILD_RE.match(ctx_raw.strip()):
+            continue
+
+        ctx_dir = (base_dir / ctx_raw).resolve()
+        df_path = (ctx_dir / df_raw).resolve()
+        if not df_path.exists():
+            missing_errors.append(
+                f"Service '{svc_name}': Referenced Dockerfile '{df_raw}' not found under context '{ctx_raw}'."
+            )
+            continue
+        if df_path not in seen:
+            seen.add(df_path)
+            discovered.append((ctx_dir, df_path))
+
+    return discovered, missing_errors
+
+
+def validate_compose(
+    compose_path: Path,
+    production: bool = False,
+    config: DeployConfig | None = None,
+) -> tuple[list[str], list[str]]:
     raw_text = compose_path.read_text(encoding="utf-8")
     repaired_text, anchor_errors = repair_missing_anchor_refs(raw_text)
     errors = [f"{compose_path.name}: {msg}" for msg in anchor_errors]
@@ -351,10 +535,37 @@ def validate_compose(compose_path: Path, production: bool = False) -> tuple[list
 
     warnings: list[str] = []
     for svc_name, svc in services.items():
-        svc_errors, svc_warnings = validate_service(svc_name, svc, production)
+        svc_errors, svc_warnings = validate_service(svc_name, svc, production, config)
         errors.extend(svc_errors)
         warnings.extend(svc_warnings)
     return errors, warnings
+
+
+def join_dockerfile_lines(raw_lines: list[str]) -> list[str]:
+    """Collapse backslash-continued Dockerfile lines into logical instructions."""
+    logical: list[str] = []
+    buffer = ""
+    for raw in raw_lines:
+        stripped = raw.strip()
+        if not buffer:
+            if not stripped or stripped.startswith("#"):
+                continue
+            if stripped.endswith("\\"):
+                buffer = stripped[:-1].rstrip()
+            else:
+                logical.append(stripped)
+        else:
+            # Dockerfile allows comments inside multiline instructions
+            if stripped.startswith("#"):
+                continue
+            if stripped.endswith("\\"):
+                buffer = f"{buffer} {stripped[:-1].rstrip()}".strip()
+            else:
+                logical.append(f"{buffer} {stripped}".strip())
+                buffer = ""
+    if buffer:
+        logical.append(buffer)
+    return logical
 
 
 def check_dockerfile_from_pins(dockerfile_name: str, from_lines: list[str]) -> list[str]:
@@ -367,7 +578,10 @@ def check_dockerfile_from_pins(dockerfile_name: str, from_lines: list[str]) -> l
         parts = from_line.split()
         if len(parts) < 2:
             continue
-        img = parts[1]
+        # Skip optional --platform=... flag on FROM
+        img = next((p for p in parts[1:] if not p.startswith("--")), "")
+        if not img:
+            continue
         if img.endswith(":latest") or (
             ":" not in img and "$" not in img and img.lower() != "scratch"
         ):
@@ -392,9 +606,10 @@ def check_dockerfile_user(dockerfile_name: str, from_lines: list[str], user_line
 
 
 def check_dockerfile_bind_address(dockerfile_name: str, lines: list[str]) -> list[str]:
+    """Check logical CMD/ENTRYPOINT lines for 127.0.0.1 (ignoring HEALTHCHECK)."""
     errors: list[str] = []
-    for line in lines:
-        if re.match(r"^\s*(CMD|ENTRYPOINT)\s+", line, re.IGNORECASE) and "127.0.0.1" in line:
+    for line in join_dockerfile_lines(lines):
+        if re.match(r"^(CMD|ENTRYPOINT)\s+", line, re.IGNORECASE) and "127.0.0.1" in line:
             errors.append(
                 f"{dockerfile_name}: CMD/ENTRYPOINT binds to 127.0.0.1. "
                 "Bind to 0.0.0.0 so Coolify Traefik can route traffic."
@@ -402,14 +617,18 @@ def check_dockerfile_bind_address(dockerfile_name: str, lines: list[str]) -> lis
     return errors
 
 
-def validate_dockerfile(dockerfile_path: Path) -> tuple[list[str], list[str]]:
-    lines = dockerfile_path.read_text(encoding="utf-8").splitlines()
-    from_lines = [line.strip() for line in lines if re.match(r"^\s*FROM\s+", line, re.IGNORECASE)]
-    user_lines = [line.strip() for line in lines if re.match(r"^\s*USER\s+", line, re.IGNORECASE)]
-    name = dockerfile_path.name
+def validate_dockerfile(
+    dockerfile_path: Path,
+    display_name: str | None = None,
+) -> tuple[list[str], list[str]]:
+    raw_lines = dockerfile_path.read_text(encoding="utf-8").splitlines()
+    logical_lines = join_dockerfile_lines(raw_lines)
+    from_lines = [line for line in logical_lines if re.match(r"^FROM\s+", line, re.IGNORECASE)]
+    user_lines = [line for line in logical_lines if re.match(r"^USER\s+", line, re.IGNORECASE)]
+    name = display_name or dockerfile_path.name
     errors = check_dockerfile_from_pins(name, from_lines)
     errors.extend(check_dockerfile_user(name, from_lines, user_lines))
-    errors.extend(check_dockerfile_bind_address(name, lines))
+    errors.extend(check_dockerfile_bind_address(name, raw_lines))
     return errors, []
 
 
@@ -446,40 +665,107 @@ def append_dockerfile_checks(
     dockerfile: Path,
     errors: list[str],
     warnings: list[str],
+    check_ignore: bool = True,
 ) -> None:
-    errs, warns = validate_dockerfile(dockerfile)
+    try:
+        rel = dockerfile.resolve().relative_to(project_dir.resolve()).as_posix()
+    except ValueError:
+        rel = dockerfile.name
+    errs, warns = validate_dockerfile(dockerfile, display_name=rel)
     errors.extend(errs)
     warnings.extend(warns)
-    errs, warns = validate_dockerignore(project_dir)
-    errors.extend(errs)
-    warnings.extend(warns)
+    if check_ignore:
+        errs, warns = validate_dockerignore(project_dir)
+        errors.extend(errs)
+        warnings.extend(warns)
 
 
-def validate_directory(project_dir: Path, production: bool) -> tuple[list[str], list[str], int]:
-    compose_file, dockerfile = resolve_dir_targets(project_dir)
-    if not compose_file and not dockerfile:
+def _collect_dockerfile_targets(
+    project_dir: Path,
+    compose_file: Path | None,
+    root_dockerfile: Path | None,
+) -> tuple[list[tuple[Path, Path]], list[str]]:
+    targets: list[tuple[Path, Path]] = []
+    missing_errors: list[str] = []
+    seen: set[Path] = set()
+
+    if compose_file:
+        repaired_text, _ = repair_missing_anchor_refs(compose_file.read_text(encoding="utf-8"))
+        services, _ = load_compose_services(compose_file, repaired_text)
+        if services:
+            discovered, missing_errors = discover_compose_dockerfiles(compose_file, services)
+            for ctx_dir, df_path in discovered:
+                if df_path not in seen:
+                    seen.add(df_path)
+                    targets.append((ctx_dir, df_path))
+
+    if root_dockerfile:
+        resolved_root = root_dockerfile.resolve()
+        if resolved_root not in seen:
+            seen.add(resolved_root)
+            targets.append((project_dir.resolve(), resolved_root))
+
+    return targets, missing_errors
+
+
+def validate_directory(
+    project_dir: Path,
+    production: bool,
+    config: DeployConfig | None = None,
+) -> tuple[list[str], list[str], int]:
+    cfg_errors: list[str] = []
+    if config is None:
+        config, cfg_errors = load_deploy_config(project_dir)
+
+    compose_file, root_dockerfile = resolve_dir_targets(project_dir)
+    if not compose_file and not root_dockerfile:
         print(
             f"[ERROR] No docker-compose.yml or Dockerfile found in {project_dir}",
             file=sys.stderr,
         )
         return [], [], 2
 
-    errors: list[str] = []
+    errors: list[str] = list(cfg_errors)
     warnings: list[str] = []
     if compose_file:
-        errs, warns = validate_compose(compose_file, production=production)
+        errs, warns = validate_compose(compose_file, production=production, config=config)
         errors.extend(errs)
         warnings.extend(warns)
-    if dockerfile:
-        append_dockerfile_checks(project_dir, dockerfile, errors, warnings)
+
+    dockerfile_targets, missing_df_errors = _collect_dockerfile_targets(
+        project_dir, compose_file, root_dockerfile
+    )
+    errors.extend(missing_df_errors)
+
+    checked_ignore_dirs: set[Path] = set()
+    for ctx_dir, df_path in dockerfile_targets:
+        append_dockerfile_checks(project_dir, df_path, errors, warnings, check_ignore=False)
+        if ctx_dir not in checked_ignore_dirs:
+            checked_ignore_dirs.add(ctx_dir)
+            ignore_dir = ctx_dir if (ctx_dir / ".dockerignore").exists() else project_dir
+            errs, warns = validate_dockerignore(ignore_dir)
+            errors.extend(errs)
+            warnings.extend(warns)
+
     return errors, warnings, 0
 
 
-def validate_file_target(target: Path, production: bool) -> tuple[list[str], list[str], int]:
+def validate_file_target(
+    target: Path,
+    production: bool,
+    config: DeployConfig | None = None,
+) -> tuple[list[str], list[str], int]:
+    if config is None:
+        config, cfg_errors = load_deploy_config(target.parent)
+    else:
+        cfg_errors = []
+
     if target.suffix in (".yml", ".yaml"):
-        return (*validate_compose(target, production=production), 0)
+        errs, warns = validate_compose(target, production=production, config=config)
+        return cfg_errors + errs, warns, 0
     if target.name.startswith("Dockerfile"):
-        return (*validate_dockerfile(target), 0)
+        errs, warns = validate_dockerfile(target)
+        return cfg_errors + errs, warns, 0
     print(f"[ERROR] Unsupported file target: {target}", file=sys.stderr)
     return [], [], 2
 
@@ -585,6 +871,12 @@ def build_arg_parser() -> argparse.ArgumentParser:
         help="Skip Dev server resource ceiling checks (still requires limits to be defined).",
     )
     parser.add_argument(
+        "--config",
+        type=Path,
+        default=None,
+        help="Optional path to .coolify-deploy.yml override config (auto-discovered if omitted).",
+    )
+    parser.add_argument(
         "--json",
         action="store_true",
         help="Emit a structured JSON report (blockers/warns/infos, by_service) for CI.",
@@ -622,10 +914,14 @@ def main() -> int:
         else:
             print(f"[ERROR] Path does not exist: {target}", file=sys.stderr)
         return 2
+
+    search_dir = target if target.is_dir() else target.parent
+    config, cfg_errors = load_deploy_config(search_dir, explicit_path=args.config)
     if target.is_file():
-        errors, warnings, status = validate_file_target(target, args.production)
+        errors, warnings, status = validate_file_target(target, args.production, config=config)
     else:
-        errors, warnings, status = validate_directory(target, args.production)
+        errors, warnings, status = validate_directory(target, args.production, config=config)
+    errors = cfg_errors + errors
     return print_report(target, errors, warnings, status, args.json)
 
 

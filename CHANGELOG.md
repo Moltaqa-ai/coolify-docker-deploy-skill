@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.4.1 - 2026-12-13
+
+- Hardened `.coolify-deploy.yml` override parsing to reject `bool`, non-positive (`<= 0`), and non-finite (`NaN`/`Inf`) CPU and memory values.
+- Reported missing local `build.dockerfile` paths referenced in `docker-compose.yml` as explicit validation errors in directory mode (while skipping remote URL build contexts).
+- Refactored `load_deploy_config` and `validate_directory` into focused helpers (`_parse_override_entry`, `_collect_dockerfile_targets`) and added unit tests for both edge cases.
+
+## 1.4.0 - 2026-12-13
+
+- Fixed multi-line `HEALTHCHECK ... \ CMD [... 127.0.0.1 ...]` false positive in `validate_deploy.py` by collapsing backslash-continued Dockerfile lines into logical instructions before validation.
+- Added optional per-project `.coolify-deploy.yml` override config (auto-discovered or via `--config`) supporting per-service `overrides` (`cpus`, `mem_limit`, `reason`), `one_off_services`, `allow_host_ports`, and `profile`.
+- Added dynamic multi-service `Dockerfile` discovery from `docker-compose.yml` (`build.context` + `build.dockerfile`) so monorepo/multi-service Dockerfiles are all validated automatically.
+- Added `assets/coolify-deploy.template.yml` and expanded unit tests in `tests/test_validate_deploy.py`.
+
 ## 1.3.1 — 2026-12-09
 
 - Added `assets/examples/laravel-api/` golden (API + migrate + queue + Redis, Shared DB).

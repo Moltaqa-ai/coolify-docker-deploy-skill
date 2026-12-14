@@ -1,0 +1,20 @@
+# Prepared by: Eng. Ahmed Assem AI Engineer
+# Optional per-project Coolify validation overrides (.coolify-deploy.yml)
+# Place in your repository root ONLY when a service needs a documented Dev ceiling exception.
+
+profile: dev # dev (default) | production
+
+# Custom one-off job names beyond migrate/migration/seed/seeder/init/setup
+one_off_services: []
+  # - backfill-embeddings
+
+# Services allowed to publish host ports (e.g. UDP/WebRTC/SSH) without triggering a warning
+allow_host_ports: []
+  # - livekit-rtc
+
+# Per-service resource ceiling overrides (other services still enforce strict Dev limits)
+overrides: {}
+  # ceph-api:
+  #   cpus: 2.0
+  #   mem_limit: 2g
+  #   reason: "ONNX inference workload"
