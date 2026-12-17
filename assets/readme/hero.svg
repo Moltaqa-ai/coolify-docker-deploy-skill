@@ -29,7 +29,7 @@
     <text x="0" y="126" fill="#CBD5E1" font-family="-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="22">Compose before shared Coolify servers go OOM.</text>
     <g transform="translate(0 160)">
       <rect x="0" y="0" width="122" height="36" rx="8" fill="#0F766E"/>
-      <text x="61" y="24" text-anchor="middle" fill="#ECFDF5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18">PRIVATE</text>
+      <text x="61" y="24" text-anchor="middle" fill="#ECFDF5" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18">Public</text>
       <rect x="132" y="0" width="92" height="36" rx="8" fill="#1E293B" stroke="#334155"/>
       <text x="178" y="24" text-anchor="middle" fill="#E2E8F0" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="18">MIT</text>
       <rect x="234" y="0" width="220" height="36" rx="8" fill="#1E293B" stroke="#334155"/>
