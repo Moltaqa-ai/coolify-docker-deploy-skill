@@ -1,32 +1,27 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="660" viewBox="0 0 1200 660" role="img" aria-labelledby="title desc">
-  <title id="title">Coolify Docker Deploy Skill — Production Standards &amp; Automated Validator</title>
-  <desc id="desc">Animated Moltaqa AI visual blueprint for coolify-docker-deploy-skill featuring a live container health heartbeat monitor, stacked Docker/Compose guardrail layers, and zero-error validator telemetry by Eng. Ahmed Assem.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="680" viewBox="0 0 1200 680" role="img" aria-labelledby="title desc">
+  <title id="title">Coolify Docker Deploy Skill — Synchronized Telemetry &amp; Guardrail Blueprint</title>
+  <desc id="desc">Panoramic telemetry blueprint for coolify-docker-deploy-skill featuring a full-width animated healthcheck ECG waveform, synchronized 3-stage validation gates, and zero-error terminal verification by Eng. Ahmed Assem.</desc>
 
   <defs>
     <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#0C061B"/>
-      <stop offset="52%" stop-color="#190B36"/>
-      <stop offset="100%" stop-color="#091529"/>
+      <stop offset="0%" stop-color="#0A061A"/>
+      <stop offset="50%" stop-color="#170B34"/>
+      <stop offset="100%" stop-color="#07162B"/>
     </linearGradient>
 
-    <radialGradient id="auraViolet" cx="20%" cy="22%" r="50%">
-      <stop offset="0%" stop-color="#8B5CF6" stop-opacity="0.32"/>
-      <stop offset="100%" stop-color="#0C061B" stop-opacity="0"/>
-    </radialGradient>
-
-    <radialGradient id="auraSky" cx="84%" cy="74%" r="48%">
-      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.24"/>
-      <stop offset="100%" stop-color="#091529" stop-opacity="0"/>
+    <radialGradient id="auraSky" cx="50%" cy="28%" r="58%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#0A061A" stop-opacity="0"/>
     </radialGradient>
 
     <linearGradient id="accentSky" x1="0%" y1="0%" x2="100%" y2="0%">
       <stop offset="0%" stop-color="#C084FC"/>
-      <stop offset="55%" stop-color="#818CF8"/>
-      <stop offset="100%" stop-color="#38BDF8"/>
+      <stop offset="50%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#10B981"/>
     </linearGradient>
 
-    <pattern id="blueprintGrid" width="36" height="36" patternUnits="userSpaceOnUse">
-      <path d="M 36 0 L 0 0 0 36" fill="none" stroke="#38BDF8" stroke-opacity="0.06" stroke-width="1"/>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#38BDF8" stroke-opacity="0.06" stroke-width="1"/>
     </pattern>
 
     <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
@@ -38,147 +33,145 @@
     </filter>
 
     <clipPath id="frameClip">
-      <rect width="1200" height="660" rx="28"/>
+      <rect width="1200" height="680" rx="28"/>
     </clipPath>
 
     <style>
       .sans { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
       .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
 
+      /* Synchronized 6s Deploy Validation Timeline */
+      @keyframes gate1 {
+        0%, 8% { stroke-opacity: 0.35; opacity: 0.65; }
+        16%, 92% { stroke-opacity: 1; opacity: 1; }
+        100% { stroke-opacity: 0.35; opacity: 0.65; }
+      }
+      @keyframes gate2 {
+        0%, 28% { stroke-opacity: 0.35; opacity: 0.65; }
+        38%, 92% { stroke-opacity: 1; opacity: 1; }
+        100% { stroke-opacity: 0.35; opacity: 0.65; }
+      }
+      @keyframes gate3 {
+        0%, 48% { stroke-opacity: 0.35; opacity: 0.65; }
+        58%, 92% { stroke-opacity: 1; opacity: 1; }
+        100% { stroke-opacity: 0.35; opacity: 0.65; }
+      }
+      @keyframes passBanner {
+        0%, 60% { opacity: 0.4; }
+        70%, 92% { opacity: 1; }
+        100% { opacity: 0.4; }
+      }
       @keyframes ecgDraw {
-        0% { stroke-dashoffset: 480; }
+        0% { stroke-dashoffset: 1040; }
         100% { stroke-dashoffset: 0; }
       }
-      @keyframes pipeRise {
-        to { stroke-dashoffset: -40; }
-      }
-      @keyframes floatGentle {
-        0%, 100% { transform: translateY(0px); }
-        50% { transform: translateY(-5px); }
-      }
-      .ecg-line { stroke-dasharray: 480; animation: ecgDraw 2.8s linear infinite; }
-      .pipe-up { stroke-dasharray: 6 8; animation: pipeRise 1.3s linear infinite; }
-      .float-stack { animation: floatGentle 4.6s ease-in-out infinite; }
+
+      .g-1 { animation: gate1 6s ease-out infinite; }
+      .g-2 { animation: gate2 6s ease-out infinite; }
+      .g-3 { animation: gate3 6s ease-out infinite; }
+      .pass-pop { animation: passBanner 6s ease-out infinite; }
+      .ecg { stroke-dasharray: 1040; animation: ecgDraw 3.2s linear infinite; }
     </style>
   </defs>
 
   <g clip-path="url(#frameClip)">
-    <rect width="1200" height="660" fill="url(#bg)"/>
-    <rect width="1200" height="660" fill="url(#blueprintGrid)"/>
-    <rect width="1200" height="660" fill="url(#auraViolet)"/>
-    <rect width="1200" height="660" fill="url(#auraSky)"/>
+    <rect width="1200" height="680" fill="url(#bg)"/>
+    <rect width="1200" height="680" fill="url(#grid)"/>
+    <rect width="1200" height="680" fill="url(#auraSky)"/>
 
-    <!-- Top Moltaqa Brand Rail -->
-    <g transform="translate(54, 40)">
-      <rect x="0" y="0" width="290" height="34" rx="17" fill="#2A1254" stroke="#38BDF8" stroke-opacity="0.55"/>
-      <circle cx="20" cy="17" r="5" fill="#38BDF8" filter="url(#glow)">
-        <animate attributeName="opacity" values="1;0.35;1" dur="1.9s" repeatCount="indefinite"/>
+    <!-- Top Brand Rail -->
+    <g transform="translate(54, 34)">
+      <rect x="0" y="0" width="290" height="32" rx="16" fill="#2A1254" stroke="#38BDF8" stroke-opacity="0.55"/>
+      <circle cx="18" cy="16" r="4.5" fill="#38BDF8" filter="url(#glow)">
+        <animate attributeName="opacity" values="1;0.3;1" dur="1.8s" repeatCount="indefinite"/>
       </circle>
-      <text x="34" y="22" fill="#E0F2FE" font-size="13" font-weight="700" letter-spacing="1.2" class="mono">MOLTAQA DEVOPS · SKILL v1.4</text>
+      <text x="32" y="21" fill="#E0F2FE" font-size="12" font-weight="700" letter-spacing="1.2" class="mono">MOLTAQA DEVOPS · SKILL v1.4</text>
 
       <g transform="translate(814, 0)">
-        <rect x="0" y="0" width="278" height="34" rx="17" fill="#170C30" stroke="#7C3AED" stroke-opacity="0.45"/>
-        <text x="139" y="22" text-anchor="middle" fill="#C4B5FD" font-size="13" font-weight="600" class="mono">Eng. Ahmed Assem · AI Engineer</text>
+        <rect x="0" y="0" width="278" height="32" rx="16" fill="#170C30" stroke="#7C3AED" stroke-opacity="0.45"/>
+        <text x="139" y="21" text-anchor="middle" fill="#C4B5FD" font-size="12" font-weight="600" class="mono">Eng. Ahmed Assem · AI Engineer</text>
       </g>
     </g>
 
-    <!-- LEFT: Editorial Title + Live Container ECG Heartbeat Monitor -->
-    <g transform="translate(54, 112)">
-      <text x="0" y="48" fill="#FFFFFF" font-size="48" font-weight="800" letter-spacing="-1" class="sans">Coolify Docker</text>
-      <text x="0" y="102" fill="#E9D5FF" font-size="48" font-weight="800" letter-spacing="-1" class="sans">Deploy Skill</text>
-      <rect x="0" y="120" width="220" height="4" rx="2" fill="url(#accentSky)"/>
+    <!-- Asymmetric Split Header -->
+    <g transform="translate(54, 92)">
+      <text x="0" y="42" fill="#FFFFFF" font-size="48" font-weight="800" letter-spacing="-1" class="sans">Coolify Docker Deploy Skill</text>
+      <rect x="0" y="54" width="250" height="4" rx="2" fill="url(#accentSky)"/>
+      <text x="0" y="84" fill="#BAE6FD" font-size="17" class="sans">Production Dockerfiles, OOM-safe Compose limits, log rotation &amp; automated pre-flight validation</text>
 
-      <text x="0" y="156" fill="#BAE6FD" font-size="18" class="sans">Company-wide Docker &amp; Compose guardrails for</text>
-      <text x="0" y="182" fill="#C4B5FD" font-size="17" class="sans">Flutter Web, Next.js, Laravel, Node &amp; Python AI.</text>
-
-      <!-- Live ECG Healthcheck Oscilloscope -->
-      <g transform="translate(0, 218)">
-        <rect width="486" height="170" rx="20" fill="#0F0924" stroke="#38BDF8" stroke-opacity="0.5" stroke-width="1.5"/>
-        <text x="22" y="30" fill="#7DD3FC" font-size="12" font-weight="700" letter-spacing="1.5" class="mono">LIVE HEALTHCHECK TELEMETRY</text>
-        <rect x="358" y="14" width="108" height="24" rx="12" fill="#064E3B" stroke="#10B981"/>
-        <text x="412" y="30" text-anchor="middle" fill="#6EE7B7" font-size="11" font-weight="700" class="mono">200 HEALTHY</text>
-
-        <!-- Faint baseline -->
-        <line x1="22" y1="98" x2="464" y2="98" stroke="#38BDF8" stroke-opacity="0.16" stroke-width="1"/>
-        <!-- Animated ECG Heartbeat Path -->
-        <path d="M 22 98 L 110 98 L 130 98 L 144 68 L 158 128 L 176 50 L 194 124 L 210 98 L 285 98 L 305 98 L 319 72 L 333 122 L 350 56 L 368 120 L 384 98 L 464 98"
-              fill="none" stroke="#38BDF8" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" class="ecg-line" filter="url(#glow)"/>
-
-        <text x="22" y="150" fill="#A5B4FC" font-size="12" class="mono">interval: 30s · timeout: 10s · start_period: 30s · retries: 3</text>
-      </g>
-
-      <!-- Bottom Validation Gate Strip -->
-      <g transform="translate(0, 408)">
-        <rect width="486" height="84" rx="18" fill="#140A2C" stroke="#10B981" stroke-opacity="0.5"/>
-        <text x="22" y="30" fill="#6EE7B7" font-size="13" font-weight="700" class="mono">$ python scripts/validate_deploy.py .</text>
-        <text x="22" y="54" fill="#FFFFFF" font-size="15" font-weight="700" class="mono">✓ PASS · 0 errors · 0 warnings</text>
-        <text x="22" y="72" fill="#C4B5FD" font-size="11" class="mono">Non-root UID · Pinned base · OOM-safe mem_limit · Log rotation</text>
+      <!-- Stack Chips -->
+      <g transform="translate(652, 8)">
+        <rect x="0" y="0" width="84" height="30" rx="15" fill="#1A0E38" stroke="#38BDF8" stroke-opacity="0.5"/>
+        <text x="42" y="20" text-anchor="middle" fill="#E0F2FE" font-size="11" font-weight="700" class="mono">Python</text>
+        <rect x="94" y="0" width="84" height="30" rx="15" fill="#1A0E38" stroke="#A855F7" stroke-opacity="0.5"/>
+        <text x="136" y="20" text-anchor="middle" fill="#E9D5FF" font-size="11" font-weight="700" class="mono">Next.js</text>
+        <rect x="188" y="0" width="84" height="30" rx="15" fill="#1A0E38" stroke="#10B981" stroke-opacity="0.5"/>
+        <text x="230" y="20" text-anchor="middle" fill="#A7F3D0" font-size="11" font-weight="700" class="mono">Laravel</text>
+        <rect x="282" y="0" width="84" height="30" rx="15" fill="#1A0E38" stroke="#F59E0B" stroke-opacity="0.5"/>
+        <text x="324" y="20" text-anchor="middle" fill="#FDE68A" font-size="11" font-weight="700" class="mono">Flutter</text>
+        <rect x="376" y="0" width="64" height="30" rx="15" fill="#1A0E38" stroke="#EC4899" stroke-opacity="0.5"/>
+        <text x="408" y="20" text-anchor="middle" fill="#FBCFE8" font-size="11" font-weight="700" class="mono">Node</text>
       </g>
     </g>
 
-    <!-- RIGHT: Layered Production Blueprint Stack with Animated Packets -->
-    <g transform="translate(588, 108)">
-      <g class="float-stack">
-        <!-- Vertical Animated Deployment Conduit -->
-        <line x1="278" y1="86" x2="278" y2="420" stroke="#38BDF8" stroke-opacity="0.35" stroke-width="2.5" class="pipe-up"/>
-        <circle r="5" fill="#38BDF8" filter="url(#glow)">
-          <animateMotion dur="2.4s" repeatCount="indefinite" path="M 278 420 L 278 86"/>
-        </circle>
-        <circle r="5" fill="#C084FC" opacity="0" filter="url(#glow)">
-          <animateMotion dur="2.4s" begin="1.2s" repeatCount="indefinite" path="M 278 420 L 278 86"/>
-          <animate attributeName="opacity" values="0;1;1;0" dur="2.4s" begin="1.2s" repeatCount="indefinite"/>
-        </circle>
+    <!-- FULL-WIDTH LIVE ECG HEARTBEAT MONITOR -->
+    <g transform="translate(54, 198)">
+      <rect width="1092" height="128" rx="20" fill="#0E0824" stroke="#38BDF8" stroke-opacity="0.5" stroke-width="1.5"/>
+      <text x="24" y="28" fill="#7DD3FC" font-size="12" font-weight="700" letter-spacing="1.6" class="mono">LIVE COOLIFY CONTAINER HEARTBEAT · /healthz</text>
+      <rect x="944" y="12" width="124" height="24" rx="12" fill="#064E3B" stroke="#10B981"/>
+      <text x="1006" y="28" text-anchor="middle" fill="#6EE7B7" font-size="11" font-weight="700" class="mono">200 HEALTHY</text>
 
-        <!-- Tier 1 (Top): Coolify Host Shield -->
-        <g transform="translate(0, 0)">
-          <rect width="558" height="114" rx="20" fill="#160C30" stroke="#38BDF8" stroke-width="1.6"/>
-          <rect x="20" y="18" width="118" height="24" rx="12" fill="#0C4A6E"/>
-          <text x="79" y="34" text-anchor="middle" fill="#7DD3FC" font-size="11" font-weight="700" class="mono">LAYER 03 · HOST</text>
-          <text x="154" y="35" fill="#FFFFFF" font-size="18" font-weight="800" class="sans">Coolify Server Protection</text>
-          <text x="20" y="68" fill="#BAE6FD" font-size="14" class="mono">mem_limit + cpus + json-file (10m × 3)</text>
-          <text x="20" y="92" fill="#A5B4FC" font-size="13" class="sans">Zero OOM kills on shared hosts · No unbounded disk logs</text>
-        </g>
+      <line x1="24" y1="78" x2="1068" y2="78" stroke="#38BDF8" stroke-opacity="0.14" stroke-width="1"/>
+      <path d="M 24 78 L 190 78 L 210 78 L 226 48 L 242 106 L 260 34 L 278 102 L 294 78 L 490 78 L 510 78 L 526 52 L 542 104 L 560 36 L 578 100 L 594 78 L 800 78 L 820 78 L 836 50 L 852 104 L 870 34 L 888 100 L 904 78 L 1068 78"
+            fill="none" stroke="#38BDF8" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" class="ecg" filter="url(#glow)"/>
+      <text x="24" y="114" fill="#A5B4FC" font-size="11" class="mono">interval: 30s · timeout: 10s · start_period: 30s · retries: 3 · zero host port conflicts</text>
+    </g>
 
-        <!-- Tier 2 (Middle): Compose Contract -->
-        <g transform="translate(0, 146)">
-          <rect width="558" height="114" rx="20" fill="#1A0E38" stroke="#A855F7" stroke-width="1.6"/>
-          <rect x="20" y="18" width="142" height="24" rx="12" fill="#3B0764"/>
-          <text x="91" y="34" text-anchor="middle" fill="#E9D5FF" font-size="11" font-weight="700" class="mono">LAYER 02 · COMPOSE</text>
-          <text x="176" y="35" fill="#FFFFFF" font-size="18" font-weight="800" class="sans">Health &amp; Network Wiring</text>
-          <text x="20" y="68" fill="#DDD6FE" font-size="14" class="mono">depends_on: service_healthy · Traefik proxy</text>
-          <text x="20" y="92" fill="#C4B5FD" font-size="13" class="sans">Zero host port clashes · Clean startup sequencing</text>
-        </g>
+    <!-- 3 HORIZONTAL SYNCHRONIZED VALIDATION GATES -->
+    <g transform="translate(54, 348)">
+      <!-- Gate 1 -->
+      <g transform="translate(0, 0)" class="g-1">
+        <rect width="348" height="186" rx="20" fill="#140A2C" stroke="#10B981" stroke-width="1.8"/>
+        <rect x="20" y="18" width="128" height="24" rx="12" fill="#064E3B"/>
+        <text x="84" y="34" text-anchor="middle" fill="#6EE7B7" font-size="11" font-weight="700" class="mono">GATE 01 · IMAGE</text>
+        <text x="20" y="74" fill="#FFFFFF" font-size="20" font-weight="800" class="sans">Hardened Dockerfile</text>
+        <text x="20" y="104" fill="#A7F3D0" font-size="13" class="mono">✓ Multi-stage slim build</text>
+        <text x="20" y="128" fill="#C4B5FD" font-size="13" class="mono">✓ Non-root USER appuser</text>
+        <text x="20" y="152" fill="#BAE6FD" font-size="13" class="mono">✓ Strict .dockerignore</text>
+      </g>
 
-        <!-- Tier 3 (Bottom): Hardened Dockerfile -->
-        <g transform="translate(0, 292)">
-          <rect width="558" height="114" rx="20" fill="#140A2C" stroke="#10B981" stroke-width="1.6"/>
-          <rect x="20" y="18" width="136" height="24" rx="12" fill="#064E3B"/>
-          <text x="88" y="34" text-anchor="middle" fill="#6EE7B7" font-size="11" font-weight="700" class="mono">LAYER 01 · IMAGE</text>
-          <text x="170" y="35" fill="#FFFFFF" font-size="18" font-weight="800" class="sans">Multi-Stage Non-Root Build</text>
-          <text x="20" y="68" fill="#A7F3D0" font-size="14" class="mono">USER appuser · .dockerignore · slim base</text>
-          <text x="20" y="92" fill="#C4B5FD" font-size="13" class="sans">Fast cached layers · Zero .env or secrets baked in</text>
-        </g>
+      <!-- Gate 2 -->
+      <g transform="translate(372, 0)" class="g-2">
+        <rect width="348" height="186" rx="20" fill="#140A2C" stroke="#A855F7" stroke-width="1.8"/>
+        <rect x="20" y="18" width="142" height="24" rx="12" fill="#3B0764"/>
+        <text x="91" y="34" text-anchor="middle" fill="#E9D5FF" font-size="11" font-weight="700" class="mono">GATE 02 · COMPOSE</text>
+        <text x="20" y="74" fill="#FFFFFF" font-size="20" font-weight="800" class="sans">OOM &amp; Disk Guardrails</text>
+        <text x="20" y="104" fill="#DDD6FE" font-size="13" class="mono">✓ mem_limit + cpus cap</text>
+        <text x="20" y="128" fill="#C4B5FD" font-size="13" class="mono">✓ json-file (10m × 3)</text>
+        <text x="20" y="152" fill="#6EE7B7" font-size="13" class="mono">✓ depends_on: healthy</text>
+      </g>
 
-        <!-- Supported Stacks Pill Bar -->
-        <g transform="translate(0, 434)">
-          <rect x="0" y="0" width="102" height="36" rx="18" fill="#1D1138" stroke="#38BDF8" stroke-opacity="0.45"/>
-          <text x="51" y="23" text-anchor="middle" fill="#E0F2FE" font-size="12" font-weight="700" class="mono">Python AI</text>
-
-          <rect x="114" y="0" width="96" height="36" rx="18" fill="#1D1138" stroke="#A855F7" stroke-opacity="0.45"/>
-          <text x="162" y="23" text-anchor="middle" fill="#E9D5FF" font-size="12" font-weight="700" class="mono">Next.js</text>
-
-          <rect x="222" y="0" width="104" height="36" rx="18" fill="#1D1138" stroke="#10B981" stroke-opacity="0.45"/>
-          <text x="274" y="23" text-anchor="middle" fill="#A7F3D0" font-size="12" font-weight="700" class="mono">Laravel</text>
-
-          <rect x="338" y="0" width="100" height="36" rx="18" fill="#1D1138" stroke="#F59E0B" stroke-opacity="0.45"/>
-          <text x="388" y="23" text-anchor="middle" fill="#FDE68A" font-size="12" font-weight="700" class="mono">Flutter</text>
-
-          <rect x="450" y="0" width="108" height="36" rx="18" fill="#1D1138" stroke="#EC4899" stroke-opacity="0.45"/>
-          <text x="504" y="23" text-anchor="middle" fill="#FBCFE8" font-size="12" font-weight="700" class="mono">Node/Nest</text>
-        </g>
+      <!-- Gate 3 -->
+      <g transform="translate(744, 0)" class="g-3">
+        <rect width="348" height="186" rx="20" fill="#140A2C" stroke="#38BDF8" stroke-width="1.8"/>
+        <rect x="20" y="18" width="136" height="24" rx="12" fill="#0C4A6E"/>
+        <text x="88" y="34" text-anchor="middle" fill="#7DD3FC" font-size="11" font-weight="700" class="mono">GATE 03 · DEPLOY</text>
+        <text x="20" y="74" fill="#FFFFFF" font-size="20" font-weight="800" class="sans">Coolify Traefik Ready</text>
+        <text x="20" y="104" fill="#BAE6FD" font-size="13" class="mono">✓ Zero baked .env secrets</text>
+        <text x="20" y="128" fill="#C4B5FD" font-size="13" class="mono">✓ Runtime-only env vars</text>
+        <text x="20" y="152" fill="#6EE7B7" font-size="13" class="mono">✓ Instant zero-downtime</text>
       </g>
     </g>
 
-    <rect x="1" y="1" width="1198" height="658" rx="28" fill="none" stroke="url(#accentSky)" stroke-opacity="0.4" stroke-width="2"/>
+    <!-- Bottom Synchronized Validator Pass Terminal -->
+    <g transform="translate(54, 558)" class="pass-pop">
+      <rect width="1092" height="86" rx="18" fill="#0C1C1B" stroke="#10B981" stroke-width="1.8"/>
+      <text x="26" y="34" fill="#6EE7B7" font-size="14" font-weight="700" class="mono">$ python scripts/validate_deploy.py .</text>
+      <text x="26" y="64" fill="#FFFFFF" font-size="18" font-weight="800" class="mono">✓ ALL 3 PRODUCTION GATES PASSED · 0 errors · 0 warnings</text>
+      <rect x="910" y="24" width="156" height="38" rx="19" fill="#065F46" stroke="#34D399"/>
+      <text x="988" y="48" text-anchor="middle" fill="#ECFDF5" font-size="13" font-weight="800" class="mono">SHIP TO COOLIFY</text>
+    </g>
+
+    <rect x="1" y="1" width="1198" height="678" rx="28" fill="none" stroke="url(#accentSky)" stroke-opacity="0.45" stroke-width="2"/>
   </g>
 </svg>
