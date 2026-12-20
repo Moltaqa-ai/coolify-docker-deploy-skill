@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.1 - 2026-12-20
+
+- Added stateful-service pin rule in `SKILL.md`: inspect the running major version before replacing `:latest` on existing DB/search/cache volumes to prevent downgrade boot failures (e.g., OpenSearch 3.x Lucene 10 data on 2.x).
+
 ## 1.5.0 - 2026-12-20
 
 - Added `check_security_flags` blocker rules in `validate_deploy.py` forbidding `privileged: true` and Docker socket (`/var/run/docker.sock`) mounts on shared Coolify hosts.

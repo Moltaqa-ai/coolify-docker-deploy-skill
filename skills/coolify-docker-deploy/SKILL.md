@@ -5,7 +5,7 @@ license: MIT
 compatibility: Works with any Agent Skills-compatible coding agent (Claude Code, Cursor, Codex, Windsurf, Antigravity, Gemini CLI). Requires Python 3.9+ with PyYAML (or uv) to run scripts/validate_deploy.py.
 metadata:
   author: "Eng. Ahmed Assem AI Engineer"
-  version: "1.5.0"
+  version: "1.5.1"
   maintainer: "Eng. Ahmed Assem AI Engineer"
 ---
 
@@ -87,6 +87,7 @@ Read only the file(s) matching the project's stack:
 ## Application-Level & Shared-Server Safety Rules
 
 - **Tune app runtime to the container budget**: Cap worker concurrency, DB connection pools, request payload sizes, and in-memory caches; ensure no dev/hot-reload servers or verbose debug logging run in deployed images.
+- **Pin matching major versions on stateful services**: Before replacing `:latest` on an existing DB/search/cache container (`opensearch`, `postgres`, `mysql`, `redis`), inspect the currently running version so you pin a compatible major version instead of downgrading against an existing persistent volume (e.g., OpenSearch 3.x Lucene 10 data fails to boot on 2.x).
 - **Shared-server prohibitions**: Never run `docker system prune`, delete/rename/migrate existing volumes, restart the shared Docker daemon or Coolify server, or deploy to a shared host without explicit approval.
 - **Honest validation**: Never claim a build, container start, or healthcheck passed unless you actually executed it.
 
