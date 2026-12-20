@@ -5,7 +5,7 @@ license: MIT
 compatibility: Works with any Agent Skills-compatible coding agent (Claude Code, Cursor, Codex, Windsurf, Antigravity, Gemini CLI). Requires Python 3.9+ with PyYAML (or uv) to run scripts/validate_deploy.py.
 metadata:
   author: "Eng. Ahmed Assem AI Engineer"
-  version: "1.4.1"
+  version: "1.5.0"
   maintainer: "Eng. Ahmed Assem AI Engineer"
 ---
 
@@ -80,6 +80,15 @@ Read only the file(s) matching the project's stack:
 - **BuildKit cache and secret mounts**: Use `RUN --mount=type=cache,...` to speed up `pip`, `npm ci`, and `composer` installs without bloating layers, and `RUN --mount=type=secret,id=...` when installing private Git/PyPI/npm packages so tokens never persist in image layers.
 - **YAML anchor syntax and DB mismatches**: Always write `<<: *defaults` (with `*`). Never mix `MYSQL_*` env vars or `/var/lib/mysql` with a `postgres` image (or vice versa).
 - **Graceful shutdown on rolling deploys**: Use JSON exec form (`CMD ["uvicorn", ...]`) paired with `init: true` and `stop_grace_period: 30s` so the app receives `SIGTERM` cleanly instead of dropping active requests.
+- **No fixed `container_name:`, no `privileged: true`, no Docker socket mounts, no `network_mode: host`**: Fixed container names collide on Coolify redeploys/preview deploys; privileged mode and `/var/run/docker.sock` expose full host control.
+- **Ephemeral upload storage**: Never persist user uploads or generated files inside container layers — use named volumes or external object storage (S3/R2/GCS).
+- **Build-time CPU spikes**: Runtime `cpus`/`mem_limit` do **not** restrict `docker build`. For heavy builds, recommend prebuilt images via GitHub Actions + GHCR so the shared Coolify host pulls images instead of compiling multiple apps at once.
+
+## Application-Level & Shared-Server Safety Rules
+
+- **Tune app runtime to the container budget**: Cap worker concurrency, DB connection pools, request payload sizes, and in-memory caches; ensure no dev/hot-reload servers or verbose debug logging run in deployed images.
+- **Shared-server prohibitions**: Never run `docker system prune`, delete/rename/migrate existing volumes, restart the shared Docker daemon or Coolify server, or deploy to a shared host without explicit approval.
+- **Honest validation**: Never claim a build, container start, or healthcheck passed unless you actually executed it.
 
 ## Quick Troubleshooting
 
@@ -120,4 +129,4 @@ docker ps
 docker stats --no-stream
 ```
 
-Confirm that `docker ps` shows `(healthy)` next to each service and `docker stats --no-stream` shows the configured `MEM LIMIT` (for example `1GiB` or `128MiB`) rather than total host RAM. Remind the developer to post the updated service limits or `docker-compose.yml` to the team channel (Backend or Frontend) and flag any Dev projects that are already live for cleanup.
+Confirm that `docker ps` shows `(healthy)` next to each service and `docker stats --no-stream` shows the configured `MEM LIMIT` (for example `1GiB` or `128MiB`) rather than total host RAM. When migrating legacy Dev projects, compare before/after image sizes (`docker images`) and optionally include a concise `DOCKER_OPTIMIZATION_REPORT.md`. Remind the developer to post the updated service limits or `docker-compose.yml` to the team channel (Backend or Frontend) and flag any Dev projects that are already live for cleanup.

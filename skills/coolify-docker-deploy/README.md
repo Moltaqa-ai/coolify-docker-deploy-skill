@@ -1,4 +1,4 @@
-# Coolify Docker Deploy — Agent Skill (`v1.4.1`)
+# Coolify Docker Deploy — Agent Skill (`v1.5.0`)
 
 **Prepared by:** Eng. Ahmed Assem AI Engineer  
 **Maintainer:** Eng. Ahmed Assem AI Engineer  

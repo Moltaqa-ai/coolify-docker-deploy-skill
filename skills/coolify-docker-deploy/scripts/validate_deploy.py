@@ -425,6 +425,24 @@ def warn_weak_secrets(svc_name: str, env_raw: dict[str, Any]) -> list[str]:
     return warnings
 
 
+def check_security_flags(svc_name: str, svc: dict[str, Any]) -> list[str]:
+    errors: list[str] = []
+    if svc.get("privileged") is True:
+        errors.append(
+            f"Service '{svc_name}': 'privileged: true' is forbidden on shared Coolify hosts."
+        )
+    volumes = svc.get("volumes") or []
+    if isinstance(volumes, list):
+        for vol in volumes:
+            vol_text = vol.get("source", "") if isinstance(vol, dict) else str(vol)
+            if "docker.sock" in vol_text.lower():
+                errors.append(
+                    f"Service '{svc_name}': Mounting the Docker socket ('{vol_text}') "
+                    "exposes full host control and is forbidden for app services."
+                )
+    return errors
+
+
 def collect_service_warnings(
     svc_name: str,
     svc: dict[str, Any],
@@ -437,6 +455,16 @@ def collect_service_warnings(
             f"Service '{svc_name}': Publishes host 'ports:'. On Coolify, remove 'ports:' "
             "and use 'expose:' or SERVICE_URL_<NAME>_<PORT> so Traefik routes traffic "
             "without Dev port collisions."
+        )
+    if svc.get("container_name"):
+        warnings.append(
+            f"Service '{svc_name}': Fixed 'container_name:' can collide on Coolify "
+            "redeploys and preview deployments. Omit it and use service DNS names."
+        )
+    if str(svc.get("network_mode", "")).strip().lower() == "host":
+        warnings.append(
+            f"Service '{svc_name}': 'network_mode: host' bypasses Coolify network "
+            "isolation and causes port conflicts."
         )
     env_raw = svc.get("environment", {})
     if isinstance(env_raw, dict):
@@ -466,6 +494,7 @@ def validate_service(
     errors.extend(check_health_or_one_off(svc_name, svc, config))
     errors.extend(check_database_mismatch(svc_name, image, svc))
     errors.extend(check_redis_maxmemory(svc_name, image, svc))
+    errors.extend(check_security_flags(svc_name, svc))
     return errors, collect_service_warnings(svc_name, svc, config)
 
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.5.0 - 2026-12-20
+
+- Added `check_security_flags` blocker rules in `validate_deploy.py` forbidding `privileged: true` and Docker socket (`/var/run/docker.sock`) mounts on shared Coolify hosts.
+- Added Compose warnings for fixed `container_name:` (redeploy/preview collision risk) and `network_mode: host` (breaks Coolify network isolation).
+- Documented build-time CPU spikes / GHCR prebuilt image guidance, ephemeral upload storage, app-level runtime tuning, shared-server safety prohibitions, honest validation, and optional `DOCKER_OPTIMIZATION_REPORT.md` in `SKILL.md`.
+
 ## 1.4.1 - 2026-12-13
 
 - Hardened `.coolify-deploy.yml` override parsing to reject `bool`, non-positive (`<= 0`), and non-finite (`NaN`/`Inf`) CPU and memory values.
